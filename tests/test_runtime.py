@@ -1,7 +1,11 @@
 """토큰 종료와 격리 worker의 시간 초과 정리를 실제 자식 프로세스로 검사합니다."""
 
 import importlib
+from dataclasses import dataclass
+from multiprocessing.util import Finalize
 import os
+from pathlib import Path
+import tempfile
 import time
 import unittest
 
@@ -19,6 +23,19 @@ class TinyGenerator:
 
 def make_tiny_generator():
     return TinyGenerator()
+
+
+def write_cleanup_marker(path):
+    Path(path).write_text('released', encoding='utf-8')
+
+
+@dataclass
+class CleanupFactory:
+    marker: str
+
+    def __call__(self):
+        Finalize(None, write_cleanup_marker, args=(self.marker,), exitpriority=1)
+        return TinyGenerator()
 
 
 class RuntimeTests(unittest.TestCase):
@@ -54,6 +71,20 @@ class RuntimeTests(unittest.TestCase):
         finally:
             worker.close()
         self.assertFalse(process.is_alive())
+
+    def test_normal_close_runs_child_resource_finalizers(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            marker = Path(temporary) / 'released.txt'
+            worker = self.subject.IsolatedGenerator(CleanupFactory(str(marker)))
+            try:
+                result = worker([{'role': 'user', 'content': 'ok'}], 64, 2)
+                self.assertEqual(result.finish_reason, 'eos')
+                process = worker.process
+            finally:
+                worker.close()
+            self.assertTrue(marker.exists(), 'normal close killed the worker before cleanup')
+            self.assertEqual(marker.read_text(), 'released')
+            self.assertEqual(process.exitcode, 0)
 
     def test_timeout_reaps_old_worker_before_next_call_restarts(self):
         worker = self.subject.IsolatedGenerator(make_tiny_generator)

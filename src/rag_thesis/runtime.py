@@ -76,7 +76,7 @@ class IsolatedGenerator:
             if kind != 'ready':
                 raise RuntimeError(f'worker_startup_failed: {value}')
         except Exception:
-            self.close()
+            self.close(graceful=False)
             raise
         self.events.append({'event': 'worker_ready', 'pid': process.pid, 'startup_ms': value})
 
@@ -98,13 +98,21 @@ class IsolatedGenerator:
 
     def _failed(self, reason, detail, begin):
         elapsed_ms = (perf_counter_ns() - begin) / 1_000_000
-        self.close()
+        self.close(graceful=False)
         self.events.append({'event': reason, 'detail': detail, 'elapsed_ms': elapsed_ms})
         return GenerationResult('', reason, None, None, elapsed_ms, reason)
 
-    def close(self):
+    def close(self, graceful=True):
         process = self.process
         if process is not None:
+            if graceful and process.is_alive() and self.connection is not None:
+                try:
+                    self.connection.send(None)
+                except (BrokenPipeError, EOFError, OSError):
+                    pass
+                # 정상 유휴 worker는 라이브러리의 종료 정리를 수행하게 합니다.
+                # timeout/실패 경로는 기다리지 않고 바로 강제 종료합니다.
+                process.join(timeout=5)
             if process.is_alive():
                 process.terminate()
             process.join(timeout=1)
