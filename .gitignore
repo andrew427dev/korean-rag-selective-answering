@@ -1,0 +1,24 @@
+# 원본 데이터·모델·환경·개인 검수·원시 로그는 저장소에 넣지 않습니다.
+__pycache__/
+*.py[cod]
+.venv/
+envs/
+models/
+data/
+cache/
+tmp/
+runs/
+diagnostics/
+annotations/
+private/
+sources/
+*.log
+.env
+.env.*
+!.env.example
+.ssh/
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.DS_Store

@@ -1,0 +1,7 @@
+# 검증 후보입니다. 설치·GPU 검증 후 전체 전이 의존성을 requirements.lock.txt에 기록합니다.
+# torch는 공식 cu126 인덱스에서 별도 설치하고 PyPI 기본 CUDA 배포본과 섞지 않습니다.
+torch==2.10.0+cu126
+numpy==2.3.5
+transformers==4.57.6
+sentence-transformers==5.1.2
+datasets==4.4.1

@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "assets": [
+    {
+      "id": "bge-m3",
+      "repo": "BAAI/bge-m3",
+      "repo_type": "model",
+      "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+      "license": "mit",
+      "directory": "models/bge-m3",
+      "files": [
+        {
+          "path": "README.md",
+          "size": 15822,
+          "git_blob_sha1": "e5a320176edd6ee1cfb256e68ee5ac0004de9447"
+        },
+        {
+          "path": "1_Pooling/config.json",
+          "size": 191,
+          "git_blob_sha1": "9bd85925f325e25246d94c4918dc02ab98f2a1b7"
+        },
+        {
+          "path": "config.json",
+          "size": 687,
+          "git_blob_sha1": "e6eda1c72da8f9dc30fdd9b69c73d35af3b7a7ad"
+        },
+        {
+          "path": "config_sentence_transformers.json",
+          "size": 123,
+          "git_blob_sha1": "1fba91c78a6c8e17227058ab6d4d3acb5d8630a9"
+        },
+        {
+          "path": "modules.json",
+          "size": 349,
+          "git_blob_sha1": "952a9b81c0bfd99800fabf352f69c7ccd46c5e43"
+        },
+        {
+          "path": "pytorch_model.bin",
+          "size": 2271145830,
+          "sha256": "b5e0ce3470abf5ef3831aa1bd5553b486803e83251590ab7ff35a117cf6aad38"
+        },
+        {
+          "path": "sentence_bert_config.json",
+          "size": 54,
+          "git_blob_sha1": "0140ba1eac83a3c9b857d64baba91969d988624b"
+        },
+        {
+          "path": "sentencepiece.bpe.model",
+          "size": 5069051,
+          "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 964,
+          "git_blob_sha1": "b1879d702821e753ffe4245048eee415d54a9385"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 17098108,
+          "sha256": "21106b6d7dab2952c1d496fb21d5dc9db75c28ed361a05f5020bbba27810dd08"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 444,
+          "git_blob_sha1": "dc69ac559dcba2694012009aaa108c614541789a"
+        }
+      ]
+    },
+    {
+      "id": "qwen3-4b-instruct-2507",
+      "repo": "Qwen/Qwen3-4B-Instruct-2507",
+      "repo_type": "model",
+      "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+      "license": "apache-2.0",
+      "directory": "models/qwen3-4b-instruct-2507",
+      "files": [
+        {
+          "path": "README.md",
+          "size": 8168,
+          "git_blob_sha1": "b85879f8e465b5b02bd7ea13dd7ffaf22816bf59"
+        },
+        {
+          "path": "LICENSE",
+          "size": 11343,
+          "git_blob_sha1": "6634c8cc3133b3848ec74b9f275acaaa1ea618ab"
+        },
+        {
+          "path": "config.json",
+          "size": 727,
+          "git_blob_sha1": "6988f134db143052042f2bd6e0c897bc6a605189"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 238,
+          "git_blob_sha1": "432531a002c181a19de338313d2375e9d7494d7e"
+        },
+        {
+          "path": "merges.txt",
+          "size": 1671839,
+          "git_blob_sha1": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0"
+        },
+        {
+          "path": "model-00001-of-00003.safetensors",
+          "size": 3957900840,
+          "sha256": "75311d91bb08cf0b882913da464a1e722a31fb44db35208663487efb7a3d8ed6"
+        },
+        {
+          "path": "model-00002-of-00003.safetensors",
+          "size": 3987450520,
+          "sha256": "0b48adbb1f60e901153d91907ba11ce63bd4b8b584482e730f48808d055dfba1"
+        },
+        {
+          "path": "model-00003-of-00003.safetensors",
+          "size": 99630640,
+          "sha256": "7dd39ccca5e4de123c74c14af44c9bf2eb75df33b4614382af0134528e060d5d"
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "size": 32819,
+          "git_blob_sha1": "4747b0297d3109f14db49886972e3369c9a00b2a"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 11422654,
+          "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 9377,
+          "git_blob_sha1": "51c1be0d9192e7f6e6596de71d0f07d58fbc32ac"
+        },
+        {
+          "path": "vocab.json",
+          "size": 2776833,
+          "git_blob_sha1": "4783fe10ac3adce15ac8f358ef5462739852c569"
+        }
+      ]
+    },
+    {
+      "id": "klue-mrc",
+      "repo": "klue/klue",
+      "repo_type": "dataset",
+      "revision": "349481ec73fff722f88e0453ca05c77a447d967c",
+      "license": [
+        "cc-by-sa-4.0"
+      ],
+      "directory": "data/source/klue",
+      "files": [
+        {
+          "path": "README.md",
+          "size": 22458,
+          "git_blob_sha1": "1d786605dc27f5df7830806000d78aa388f9d2f9"
+        },
+        {
+          "path": "mrc/train-00000-of-00001.parquet",
+          "size": 21415334,
+          "sha256": "45fcfd50b99aed4cd55c8c5856e42aa4a5139808cc36b36994b3c1991aca93dd"
+        },
+        {
+          "path": "mrc/validation-00000-of-00001.parquet",
+          "size": 8683138,
+          "sha256": "f576c924f471702a6fa3369d314bea2e47545c56736f371a2adb90ed15913738"
+        }
+      ]
+    }
+  ]
+}
