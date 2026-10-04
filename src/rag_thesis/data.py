@@ -120,19 +120,26 @@ def embedding_length_is_eligible(token_count: int) -> bool:
 def query_exclusion_reasons(bge_query_tokens: int, source_doc_eligible: bool,
                             strategy_input_tokens: dict[str, int], max_context_tokens: int
                             ) -> tuple[str, ...]:
-    keys = ('A', 'B', 'C', 'D_gate', 'D_answer')
-    if set(strategy_input_tokens) != set(keys):
-        raise ValueError('incomplete_strategy_length_check')
     if type(source_doc_eligible) is not bool:
         raise ValueError('invalid_source_eligibility')
-    _positive_int(max_context_tokens)
-    for value in strategy_input_tokens.values():
-        _positive_int(value)
     reasons = []
     if not embedding_length_is_eligible(bge_query_tokens):
         reasons.append('bge_query_too_long')
     if not source_doc_eligible:
         reasons.append('source_document_excluded')
+    return tuple(reasons) + generation_exclusion_reasons(strategy_input_tokens, max_context_tokens)
+
+
+def generation_exclusion_reasons(strategy_input_tokens: dict[str, int], max_context_tokens: int
+                                 ) -> tuple[str, ...]:
+    """BGE 길이 적격성 검사 후 검색한 문맥에 생성 입력 예산을 적용합니다."""
+    keys = ('A', 'B', 'C', 'D_gate', 'D_answer')
+    if set(strategy_input_tokens) != set(keys):
+        raise ValueError('incomplete_strategy_length_check')
+    _positive_int(max_context_tokens)
+    for value in strategy_input_tokens.values():
+        _positive_int(value)
+    reasons = []
     reasons.extend(f'generation_input_too_long:{key}' for key in keys
                    if strategy_input_tokens[key] > 16384)
     if max(strategy_input_tokens.values()) + 64 > max_context_tokens:
