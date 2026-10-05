@@ -21,7 +21,7 @@ def main():
     if args.phase == 'final' and (args.g4b_gate is None or args.g5_gate is None):
         parser.error('본 평가는 G4b와 G5 증거가 모두 필요합니다')
     sys.path.insert(0, str(root / 'src'))
-    from rag_thesis.experiment_runtime import configure_environment
+    from rag_thesis.execution_environment import configure_environment
     configure_environment(root)
     from rag_thesis.experiment_io import run_request
     return run_request(root, args)

@@ -12,7 +12,7 @@ import unittest
 
 from rag_thesis.contracts import Annotation, Document, EvidenceSpan, Query, Retrieval, ScoredDocument
 from rag_thesis.evaluation_contracts import ReviewEvent
-from rag_thesis.artifacts import write_bundle
+from rag_thesis.artifacts import file_sha256, write_bundle
 import test_v23_protocol as protocol_fixture
 
 
@@ -32,6 +32,18 @@ def annotation(identity, label='insufficient', stamp='2026-10-05T13:00:00+09:00'
     return Annotation(identity, label, ('document_1',) if sufficient else (),
                       (EvidenceSpan('document_1', '서울'),) if sufficient else (),
                       ('서울',) if sufficient else (), '가상 사유', stamp, 'synthetic-v1')
+
+
+def bind_G2_bundles(root, gates, approval, prepared='prepared', retrieved='retrieved'):
+    gate = json.loads(gates[1].read_text())
+    for folder in (prepared, retrieved):
+        relative = folder + '/manifest.json'
+        gate['evidence_paths'].append(relative)
+        gate['evidence_sha256'][relative] = file_sha256(root / relative)
+    gates[1].write_text(json.dumps(gate))
+    record = json.loads(approval.read_text())
+    record['required_prerequisites'][1]['sha256'] = file_sha256(gates[1])
+    approval.write_text(json.dumps(record))
 
 
 class AuditTests(unittest.TestCase):
@@ -229,6 +241,7 @@ class AuditTests(unittest.TestCase):
             corpus = [dict(doc_id=f'd{i}', text=f'가상 지문 서울 {i}') for i in range(3)]
             write_bundle(root / 'prepared', {'queries': q, 'labels': labels, 'corpus': corpus}, {})
             write_bundle(root / 'retrieved', {'eligible_ids': eligible, 'retrievals': [dict(query_id=x['query_id'], document_ids=['d0', 'd1', 'd2'], scores=[.9, .8, .7]) for x in q]}, {})
+            bind_G2_bundles(root, gates, approval)
             common = {'approval': str(approval.relative_to(root))}
             request = {**common, 'prepared': 'prepared', 'retrieved': 'retrieved', 'output': 'plan.json'}
             module.run_request(root, 'plan', request)
@@ -253,3 +266,98 @@ class AuditTests(unittest.TestCase):
                 (root / name).write_text(json.dumps(value))
             module.run_request(root, 'freeze', {**common, 'plan': 'freeze-plan.json', 'first': 'first.json', 'repeat': 'repeat.json', 'resolutions': 'resolutions.json', 'output': 'frozen'})
             self.assertEqual(json.loads((root / 'frozen/manifest.json').read_text())['first_count'], 100)
+
+    def test_cli_rejects_unapproved_G2_inputs_before_plan_or_export(self):
+        script = Path(__file__).resolve().parents[1] / 'scripts/final_audit.py'
+        spec = importlib.util.spec_from_file_location('audit_binding_test', script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            gates, approval = protocol_fixture.ProtocolTests().fixture(root, 'G4b')
+            record = json.loads(approval.read_text())
+            record['authorized_stages'].append('final_sampling')
+            approval.write_text(json.dumps(record))
+            q, labels, eligible = self.inputs
+            for prefix in ('', 'old-'):
+                corpus = [dict(doc_id=f'd{i}', text=prefix + '지문 서울') for i in range(3)]
+                write_bundle(root / (prefix + 'prepared'), {'queries': q, 'labels': labels, 'corpus': corpus}, {})
+                write_bundle(root / (prefix + 'retrieved'), {'eligible_ids': eligible, 'retrievals': [
+                    dict(query_id=x['query_id'], document_ids=['d0', 'd1', 'd2'], scores=[.9, .8, .7]) for x in q]}, {'version': prefix})
+            bind_G2_bundles(root, gates, approval)
+            plan = self.s.plan_final(q, labels, eligible)
+            plan['input_sha256'] = {name: file_sha256(root / ('old-' + name) / 'manifest.json') for name in ('prepared', 'retrieved')}
+            (root / 'old-plan.json').write_text(json.dumps(plan))
+            for command in ('plan', 'export'):
+                with self.subTest(command=command):
+                    request = {'approval': str(approval.relative_to(root)), 'prepared': 'old-prepared',
+                               'retrieved': 'old-retrieved', 'plan': 'old-plan.json', 'phase': 'first',
+                               'output': 'rejected-' + command}
+                    with self.assertRaisesRegex(ValueError, 'not_in_approved_G2'):
+                        module.run_request(root, command, request)
+                    self.assertFalse((root / request['output']).exists())
+
+    def test_reimport_reason_revision_preserves_time_once_and_extra_work_separately(self):
+        script = Path(__file__).resolve().parents[1] / 'scripts/final_audit.py'
+        spec = importlib.util.spec_from_file_location('audit_reimport_test', script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        plan = self.s.plan_final(*self.inputs)
+        queries = {x['query_id']: Query(**x) for x in self.inputs[0]}
+        retrievals = {q: Retrieval(q, tuple(ScoredDocument(Document(str(i), '지문 서울'), .9-i/10) for i in range(3)), 0.) for q in plan['audit_query_ids']}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, approval = protocol_fixture.ProtocolTests().fixture(root, 'G4b')
+            record = json.loads(approval.read_text())
+            record['authorized_stages'].append('final_sampling')
+            approval.write_text(json.dumps(record))
+            common = {'approval': str(approval.relative_to(root))}
+            self.a.export_audit(plan, queries, retrievals, root / 'package', 'first')
+            items = [json.loads(x) for x in (root / 'package/review/items.jsonl').read_text().splitlines()][:2]
+            raw = [{'annotation': asdict(annotation(x['annotation_id'])), 'active_minutes': 3.8} for x in items]
+            (root / 'human-v1.json').write_text(json.dumps(raw))
+            module.run_request(root, 'import', {**common, 'package': 'package', 'input': 'human-v1.json', 'output': 'v1'})
+            raw[0]['annotation']['reason'] = '최초 검수의 사유 문구 정정'
+            (root / 'human-v2.json').write_text(json.dumps(raw))
+            module.run_request(root, 'import', {**common, 'package': 'package', 'input': 'human-v2.json', 'output': 'v2'})
+            budget = module.run_request(root, 'budget', {**common, 'events': ['v1/events.json', 'v2/events.json'],
+                                                        'projected_minutes': 0, 'output': 'budget.json'})
+            self.assertAlmostEqual(budget['active_minutes'], 7.6)
+            before = json.loads((root / 'v1/events.json').read_text())
+            after = json.loads((root / 'v2/events.json').read_text())
+            self.assertEqual(before, after)
+            self.assertNotEqual((root / 'v1/raw-input.json').read_bytes(), (root / 'v2/raw-input.json').read_bytes())
+            for item in raw:
+                item['time_event'] = {'active_minutes': item.pop('active_minutes'),
+                                      'recorded_at': item['annotation']['annotated_at']}
+            raw[0]['annotation']['annotated_at'] = '2026-10-05T14:00:00+09:00'
+            (root / 'human-v3.json').write_text(json.dumps(raw))
+            module.run_request(root, 'import', {**common, 'package': 'package', 'input': 'human-v3.json', 'output': 'v3'})
+            self.assertEqual(json.loads((root / 'v3/events.json').read_text()), before)
+            extra = ReviewEvent('correction-session-1', before[0]['annotation_id'], 'resolution', 1., '2026-10-05T14:00:00+09:00')
+            (root / 'extra-time.json').write_text(json.dumps([asdict(extra)]))
+            updated = module.run_request(root, 'budget', {**common, 'events': ['v1/events.json', 'v2/events.json', 'extra-time.json'],
+                                                          'projected_minutes': 0, 'output': 'updated-budget.json'})
+            self.assertAlmostEqual(updated['active_minutes'], 8.6)
+            after[0]['active_minutes'] = 4.8
+            (root / 'conflicting-time.json').write_text(json.dumps(after))
+            with self.assertRaisesRegex(ValueError, 'conflicting_review_event'):
+                module.run_request(root, 'budget', {**common, 'events': ['v1/events.json', 'conflicting-time.json'],
+                                                    'projected_minutes': 0, 'output': 'bad-budget.json'})
+            self.assertFalse((root / 'bad-budget.json').exists())
+
+    def test_unseen_attestation_must_follow_final_resolution(self):
+        plan, first, repeats = self.fixture()
+        repeats[0] = replace(repeats[0], evidence_label='uncertain')
+        fid = plan['repeat_mapping'][repeats[0].annotation_id]
+        correction = annotation(fid, stamp='2026-10-08T14:00:00+09:00')
+        resolutions = [{'annotation_id': fid, 'reason': '사람이 다시 확인한 최종 판정',
+                        'confirmed_by': 'human', 'final_annotation': asdict(correction)}]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'frozen'
+            with self.assertRaisesRegex(ValueError, 'attestation_before_final_resolution'):
+                self.a.freeze_audit(first, repeats, resolutions, plan, path)
+            self.assertFalse(path.exists())
+            plan['human_attestation']['recorded_at'] = '2026-10-08T14:00:00+09:00'
+            result = self.a.freeze_audit(first, repeats, resolutions, plan, path)
+            self.assertEqual(result['first_count'], 100)

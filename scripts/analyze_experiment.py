@@ -21,7 +21,7 @@ def main():
             or root.parent.name != 'workspace'):
         parser.error('학교 GPU Job과 workspace 안의 경로가 필요합니다')
     sys.path.insert(0, str(root / 'src'))
-    from rag_thesis.experiment_runtime import configure_environment
+    from rag_thesis.execution_environment import configure_environment
     configure_environment(root)
     if args.command == 'calibrate':
         from rag_thesis.experiment_io import analyze_calibration

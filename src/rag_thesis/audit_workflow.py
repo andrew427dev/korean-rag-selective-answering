@@ -114,6 +114,25 @@ def audit_quality(counts: dict[str, int]) -> dict:
             'interpretation': 'exploratory_only', 'semantic_verification_performed': False}
 
 
+def merge_review_events(events: list[ReviewEvent]) -> list[ReviewEvent]:
+    """문서 수정 버전과 실제 작업 세션을 분리한다. 같은 세션의 다른 시간은 거부한다."""
+    merged, sessions = {}, {}
+    for event in events:
+        if not isinstance(event, ReviewEvent):
+            raise ValueError('invalid_review_event')
+        if event.event_id in merged:
+            if event != merged[event.event_id]:
+                raise ValueError('conflicting_review_event')
+            continue
+        if event.kind in ('first', 'repeat'):
+            key = (event.kind, event.annotation_id)
+            if key in sessions:
+                raise ValueError('conflicting_review_session_identity')
+            sessions[key] = event.event_id
+        merged[event.event_id] = event
+    return list(merged.values())
+
+
 def review_budget(events: list[ReviewEvent], projected_minutes: float) -> dict:
     finite_number(projected_minutes, 'projected_minutes', 0)
     if any(not isinstance(x, ReviewEvent) for x in events) or len({x.event_id for x in events}) != len(events):
@@ -147,7 +166,7 @@ def freeze_audit(first: list[Annotation], repeats: list[Annotation], resolutions
     aware_datetime(attestation.get('recorded_at'))
     texts = plan.get('document_texts', {})
     expected_first, expected_repeats = list(plan['first_id_by_query'].values()), list(plan['repeat_id_by_query'].values())
-    events = [ReviewEvent(**x) for x in plan.get('review_events', [])]
+    events = merge_review_events([ReviewEvent(**x) for x in plan.get('review_events', [])])
     budget = review_budget(events, 0)
     for kind, expected in [('first', expected_first), ('repeat', expected_repeats)]:
         observed = [x.annotation_id for x in events if x.kind == kind]
@@ -179,6 +198,8 @@ def freeze_audit(first: list[Annotation], repeats: list[Annotation], resolutions
         if aware_datetime(corrected.annotated_at) < aware_datetime(repeat.annotated_at):
             raise ValueError('resolution_before_repeat')
         final[aid] = corrected
+    if aware_datetime(attestation['recorded_at']) < max(aware_datetime(x.annotated_at) for x in final.values()):
+        raise ValueError('attestation_before_final_resolution')
     counts = Counter(x.evidence_label for x in final.values())
     quality = audit_quality({label: counts[label] for label in LABELS})
     destination.mkdir(parents=True, mode=0o700)

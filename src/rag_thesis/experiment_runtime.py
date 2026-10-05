@@ -16,6 +16,7 @@ import numpy as np
 from .artifacts import file_sha256, read_bundle, write_json_new
 from .contracts import Document, Query, Retrieval, ScoredDocument
 from .embeddings import embed_shards
+from .execution_environment import configure_environment
 from .models import QwenGenerator
 from .pilot import load_gated_retrieval
 from .protocol_v23 import contained_path, _hash_matches, _object
@@ -31,17 +32,6 @@ def require_school_job(root):
     if (platform.system() != 'Linux' or not re.fullmatch(r'gpu\d+-pod-\d+', platform.node())
             or Path(root).resolve().parent.name != 'workspace'):
         raise ValueError('school_gpu_job_required: 학교 GPU Job과 workspace 경로가 필요합니다')
-
-
-def configure_environment(root):
-    for name, relative in {'TMPDIR': 'tmp', 'XDG_CACHE_HOME': 'cache', 'HF_HOME': 'cache/huggingface',
-                           'TORCH_HOME': 'cache/torch', 'CUDA_CACHE_PATH': 'cache/cuda',
-                           'TRITON_CACHE_DIR': 'cache/triton'}.items():
-        os.environ[name] = str(Path(root) / relative)
-    for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
-        os.environ[name] = '3'
-    os.environ.update(HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', HF_HUB_DISABLE_IMPLICIT_TOKEN='1',
-                      HF_HUB_DISABLE_TELEMETRY='1', TOKENIZERS_PARALLELISM='false')
 
 
 def configure_torch(torch):

@@ -6,6 +6,8 @@ from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
+import subprocess
+import sys
 
 import numpy as np
 
@@ -60,6 +62,45 @@ class ExperimentRuntimeTests(unittest.TestCase):
         torch.set_float32_matmul_precision.assert_called_once_with('highest')
         self.assertFalse(torch.backends.cuda.matmul.allow_tf32)
         self.assertFalse(torch.backends.cudnn.allow_tf32)
+
+    def test_cli_sets_cpu_environment_before_first_numpy_import(self):
+        source = Path(__file__).resolve().parents[1]
+        bootstrap = """
+import builtins, json, os, platform, runpy, sys
+names = ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS')
+for name in names:
+    os.environ.pop(name, None)
+platform.system = lambda: 'Linux'
+platform.node = lambda: 'gpu1-pod-1'
+original = builtins.__import__
+class ImportObserved(Exception):
+    pass
+def inspect_import(name, *args, **kwargs):
+    if name == 'numpy':
+        print(json.dumps({key: os.environ.get(key) for key in names}))
+        raise ImportObserved()
+    return original(name, *args, **kwargs)
+builtins.__import__ = inspect_import
+sys.argv = sys.argv[1:]
+try:
+    runpy.run_path(sys.argv[0], run_name='__main__')
+except ImportObserved:
+    pass
+"""
+        root = self.root / 'workspace/rag'
+        root.mkdir(parents=True)
+        commands = [
+            [str(source / 'scripts/run_experiment.py'), '--phase', 'calibration',
+             '--g2-gate', 'none', '--g3-gate', 'none'],
+            [str(source / 'scripts/analyze_experiment.py'), 'calibrate'],
+        ]
+        for command in commands:
+            run = subprocess.run([sys.executable, '-c', bootstrap, *command, '--root', str(root),
+                                  '--run-dir', str(root / 'run'), '--approval', 'none'],
+                                 capture_output=True, text=True, env={**os.environ, 'PYTHONPATH': str(source / 'src')})
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(json.loads(run.stdout), {key: '3' for key in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS')})
+        self.assertEqual(list(root.iterdir()), [])
 
     def test_top3_comparison_tolerates_only_roundoff_and_keeps_frozen_scores(self):
         measured = [('0', .9000001), ('1', .8000001), ('2', .7000001)]

@@ -133,7 +133,7 @@ class ExperimentIOTests(unittest.TestCase):
         for name in ('run_experiment.py', 'analyze_experiment.py'):
             shutil.copy2(source / 'scripts' / name, self.root / 'scripts' / name)
         save('configs/assets.json', {})
-        (self.root / 'requirements.lock.txt').write_text('# synthetic\n')
+        (self.root / 'requirements.lock.txt').write_text('numpy==2.3.5\n')
         pids = [f'p{i:02}' for i in range(40)]
         queries = {**self.queries, **{q: Query(q, '예비 가상 질문', 'pilot-source') for q in pids}}
         labels = {**self.labels, **{q: {'split': 'train', 'is_impossible': False, 'references': ['서울']} for q in pids}}
@@ -194,7 +194,7 @@ class ExperimentIOTests(unittest.TestCase):
             execute_experiment(context['plan'], context['queries'], retrievals,
                                lambda *a, **k: GenerationResult('서울', 'eos', 10, 1, 10.),
                                args.run_dir, context['frozen'])
-            with patch.object(self.subject, 'calibration_oob', return_value={'synthetic_stub': True}) as oob:
+            with patch.object(self.subject, 'verify_assets'), patch.object(self.subject, 'calibration_oob', return_value={'synthetic_stub': True}) as oob:
                 result = self.subject.analyze_calibration(self.root, args.run_dir, args.approval)
             oob.assert_called_once()
             self.assertEqual(oob.call_args.kwargs, {'seed': 47, 'repetitions': 1000})
@@ -208,7 +208,28 @@ class ExperimentIOTests(unittest.TestCase):
             threshold = json.loads((args.run_dir / 'threshold.json').read_text())
             self.assertEqual(threshold['selection']['all_abstain_baseline']['mean_char_f1'], .5)
             with self.assertRaisesRegex(FileExistsError, 'preserve_existing_analysis'):
-                self.subject.analyze_calibration(self.root, args.run_dir, args.approval)
+                with patch.object(self.subject, 'verify_assets'):
+                    self.subject.analyze_calibration(self.root, args.run_dir, args.approval)
+
+    def test_calibration_analysis_rejects_wrong_installed_environment_before_statistics(self):
+        args, digest = self.fixture()
+        with patch.object(self.subject, 'CALIBRATION_PLAN_SHA256', digest):
+            context = self.subject.prepare_experiment(self.root, args)
+            docs = tuple(ScoredDocument(Document(str(i), '서울은 가상 정답'), .9 - i / 10) for i in range(3))
+            retrievals = {q: Retrieval(q, docs, 1.) for q in self.ids}
+            execute_experiment(context['plan'], context['queries'], retrievals,
+                               lambda *a, **k: GenerationResult('서울', 'eos', 10, 1, 10.),
+                               args.run_dir, context['frozen'])
+            with patch.object(self.subject, 'verify_assets'), patch('importlib.metadata.version', return_value='0.0.0'), patch.object(self.subject, 'calibration_oob', return_value={'synthetic_stub': True}) as oob:
+                with self.assertRaisesRegex(ValueError, 'environment_version_changed'):
+                    self.subject.analyze_calibration(self.root, args.run_dir, args.approval)
+                oob.assert_not_called()
+            with patch.object(self.subject, 'verify_assets'), patch('platform.python_version', return_value='3.14.0'), patch.object(self.subject, 'calibration_oob') as oob:
+                with self.assertRaisesRegex(ValueError, 'python_version_changed'):
+                    self.subject.analyze_calibration(self.root, args.run_dir, args.approval)
+                oob.assert_not_called()
+            self.assertFalse((args.run_dir / 'threshold.json').exists())
+            self.assertFalse((self.root / 'diagnostics/G4b-gate-v23.json').exists())
 
     def test_run_request_checks_environment_and_completed_resume_never_loads_models(self):
         args, digest = self.fixture()

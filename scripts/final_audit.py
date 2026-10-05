@@ -13,7 +13,7 @@ def run_request(root, command, request):
     """main의 학교 실행 경계 뒤 호출하는 파일 단위 처리기; 합성 통합 검사에도 사용."""
     from rag_thesis.annotation import validate_annotations
     from rag_thesis.artifacts import file_sha256, read_bundle, write_json_new
-    from rag_thesis.audit_workflow import annotation_from_dict, export_audit, freeze_audit, review_budget
+    from rag_thesis.audit_workflow import annotation_from_dict, export_audit, freeze_audit, merge_review_events, review_budget
     from rag_thesis.contracts import Document, Query, Retrieval, ScoredDocument
     from rag_thesis.evaluation_contracts import ReviewEvent
     from rag_thesis.final_sampling import plan_final
@@ -28,6 +28,14 @@ def run_request(root, command, request):
     checked = verify_protocol_inputs(root, tuple(path(x['path']) for x in approval['required_prerequisites']), path(request['approval']))
     if 'final_sampling' not in checked['approval']['authorized_stages'] or 'G4b' not in checked['verified_gate_ids']:
         raise ValueError('final_audit_requires_approval_and_G4b')
+    if command in ('plan', 'export'):
+        g2_record = next(x for x in checked['approval']['required_prerequisites'] if x['gate_id'] == 'G2')
+        approved_hashes = read(g2_record['path'])['evidence_sha256']
+        for name in ('prepared', 'retrieved'):
+            manifest = path(request[name]) / 'manifest.json'
+            relative = str(manifest.relative_to(root.resolve()))
+            if relative not in approved_hashes or file_sha256(manifest) != approved_hashes[relative]:
+                raise ValueError('audit_input_not_in_approved_G2')
     output = path(request['output'])
     if output.exists():
         raise FileExistsError(output)
@@ -46,7 +54,7 @@ def run_request(root, command, request):
                 raise ValueError('frozen_sampling_input_changed')
         prepared, _ = read_bundle(path(request['prepared']))
         retrieved, _ = read_bundle(path(request['retrieved']))
-        events = [ReviewEvent(**x) for filename in request.get('events', []) for x in read(filename)]
+        events = merge_review_events([ReviewEvent(**x) for filename in request.get('events', []) for x in read(filename)])
         estimate = request.get('projected_minutes', 380 if request['phase'] == 'first' else 38)
         if not review_budget(events, estimate)['new_batch_allowed']:
             raise ValueError('human_time_budget_decision_required')
@@ -76,14 +84,19 @@ def run_request(root, command, request):
             raise ValueError('human_input_required')
         rows, events = [], []
         input_hash = file_sha256(path(request['input']))
+        package_hash = file_sha256(package / 'manifest.json')
         for item in raw:
             observed = annotation_from_dict(item['annotation'])
             if observed.annotation_id not in mapping:
                 raise ValueError('unknown_display_id')
             internal = mapping[observed.annotation_id]['annotation_id']
             rows.append(replace(observed, annotation_id=internal))
-            events.append(ReviewEvent(input_hash + ':' + observed.annotation_id, internal,
-                                      manifest['phase'], item['active_minutes'], observed.annotated_at))
+            timing = item['time_event'] if 'time_event' in item else {
+                'active_minutes': item['active_minutes'], 'recorded_at': observed.annotated_at}
+            if not isinstance(timing, dict) or set(timing) != {'active_minutes', 'recorded_at'}:
+                raise ValueError('immutable_time_event_required')
+            events.append(ReviewEvent(package_hash + ':' + internal, internal, manifest['phase'],
+                                      timing['active_minutes'], timing['recorded_at']))
         expected = [x.annotation_id for x in rows]
         if len(expected) != len(set(expected)):
             raise ValueError('duplicate_human_annotation')
@@ -97,11 +110,12 @@ def run_request(root, command, request):
         write_json_new(output / 'annotations.json', [asdict(x) for x in rows])
         write_json_new(output / 'events.json', [asdict(x) for x in events])
         result = {'count': len(rows), 'input_sha256': input_hash, 'package_manifest_sha256': file_sha256(package / 'manifest.json'),
+                  'time_event_identity': 'package_manifest_sha256:internal_annotation_id',
                   'semantic_verification_performed': False, 'AI_evidence_labels_created': False}
         write_json_new(output / 'manifest.json', result)
         return result
     if command == 'budget':
-        events = [ReviewEvent(**x) for filename in request['events'] for x in read(filename)]
+        events = merge_review_events([ReviewEvent(**x) for filename in request['events'] for x in read(filename)])
         result = review_budget(events, request['projected_minutes'])
         write_json_new(output, result)
         return result

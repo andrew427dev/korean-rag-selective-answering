@@ -4,6 +4,7 @@ import fcntl
 import importlib.metadata
 import json
 from pathlib import Path
+import platform
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -214,6 +215,7 @@ def analyze_calibration(root, run_dir, approval_path):
     approval_path = contained_path(Path(root), Path(approval_path))
     root, run_dir = Path(root).resolve(), contained_path(Path(root), Path(run_dir))
     checked = _check_approval(root, approval_path, 'analysis')
+    verify_execution_environment(root)
     manifest, predictions = read_experiment_run(root, run_dir)
     if manifest['plan']['phase'] != 'calibration':
         raise ValueError('calibration_run_required')
@@ -258,6 +260,8 @@ def analyze_calibration(root, run_dir, approval_path):
 
 def verify_execution_environment(root):
     """새 설치/다운로드 없이 이미 고정한 파일·배포 버전을 대조한다."""
+    if platform.python_version() != '3.12.14':
+        raise ValueError('python_version_changed')
     verify_assets(root, _object(root / 'configs/assets.json'))
     for line in (root / 'requirements.lock.txt').read_text().splitlines():
         if not line or line.startswith('#'):
