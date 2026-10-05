@@ -42,7 +42,19 @@ def run_request(root, command, request):
     if command == 'plan':
         prepared, _ = read_bundle(path(request['prepared']))
         retrieved, _ = read_bundle(path(request['retrieved']))
-        result = plan_final(prepared['queries'], prepared['labels'], retrieved['eligible_ids'])
+        # 최종 표집의 대상은 validation뿐이다. train의 미사용 정답을 채점 계약으로
+        # 검증하지 않되, 전체 적격 목록의 중복/누락/분할 오류는 먼저 차단한다.
+        eligible = retrieved['eligible_ids']
+        eligible_ids = {row['query_id'] for row in eligible}
+        query_ids = {row['query_id'] for row in prepared['queries']}
+        labels = {row['query_id']: row for row in prepared['labels']}
+        if (len(eligible_ids) != len(eligible) or not eligible_ids <= query_ids
+                or not eligible_ids <= set(labels)):
+            raise ValueError('invalid_final_identity')
+        if any(labels[q]['split'] not in ('train', 'validation') for q in eligible_ids):
+            raise ValueError('invalid_original_label')
+        validation_eligible = [row for row in eligible if labels[row['query_id']]['split'] == 'validation']
+        result = plan_final(prepared['queries'], prepared['labels'], validation_eligible)
         result['input_sha256'] = {name: file_sha256(path(request[name]) / 'manifest.json') for name in ('prepared', 'retrieved')}
         result['approval_sha256'] = checked['approval_sha256']
         write_json_new(output, result)
