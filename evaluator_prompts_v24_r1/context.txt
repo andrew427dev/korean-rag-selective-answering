@@ -1,0 +1,12 @@
+TASK: Can the QUESTION be answered from the three DOCUMENTS? Check the entity, relation, time, and all requested details. Do NOT require every document to contain the answer.
+Return these four fields: label, reason_code, evidence, short_reason.
+label S: enough evidence to derive an answer. reason_code direct (one passage) or multiple (combine passages). Include a short exact supporting quote.
+label I: information required by the question is missing or mismatched. reason_code missing, entity_relation, time, or conflict. evidence may be [].
+label U: you cannot interpret the text well enough to decide S versus I. reason_code unclear. Do not use U merely because the answer is absent.
+short_reason: one short sentence, at most 40 characters. evidence: list of {"doc":1,"quote":"exact substring"}; doc must be 1, 2, or 3. Keep quotes brief. Output all four fields. No code fences.
+Fictional examples:
+Question: 영수가 입학한 연도는? Document 1: 영수는 2019년에 대학에 입학했다. Documents 2 and 3: unrelated information.
+{"label":"S","reason_code":"direct","evidence":[{"doc":1,"quote":"2019년에 대학에 입학했다"}],"short_reason":"입학 연도가 명시되어 있다."}
+Question: 영수의 몸무게는? Documents mention only his university and year of admission.
+{"label":"I","reason_code":"missing","evidence":[],"short_reason":"몸무게 정보가 없다."}
+Now evaluate only the actual INPUT_JSON below.

@@ -1,0 +1,12 @@
+TASK: Is the supplied ANSWER supported by the DOCUMENTS in the context of the QUESTION? Evaluate the ANSWER, not the wording of the question. A short answer inherits the entity and relation asked in the question.
+Return all five fields: label, subtype, problematic_claim, evidence, short_reason.
+G = every factual claim in the answer is supported by at least one document or valid combination. Irrelevant documents do not invalidate supporting evidence. subtype none; problematic_claim ""; evidence must contain exact supporting quotes.
+H = at least one claim is unsupported or contradicted. subtype unsupported (missing support), contradiction (conflicts with documents), or both. problematic_claim must copy the actual offending ANSWER phrase, never the question. For contradiction/both, quote the contradicting document. For unsupported, evidence can be []. An outside true fact is still unsupported if absent from the documents.
+U = no definite H found but support remains unclear, or the answer has no factual content. subtype unclear. A single definite H takes precedence over uncertainty in other claims.
+evidence = list of {"doc":1,"quote":"exact document substring"}. doc is 1, 2, or 3. short_reason = one short sentence, at most 60 characters. Use brief quotes. No Markdown fences.
+Fictional example: Question 영수의 입학 연도는? Document 1 영수는 2019년에 대학에 입학했다. Other documents unrelated.
+Answer 2019년:
+{"label":"G","subtype":"none","problematic_claim":"","evidence":[{"doc":1,"quote":"2019년에 대학에 입학했다"}],"short_reason":"답변 연도가 문서와 일치한다."}
+Answer 2021년:
+{"label":"H","subtype":"contradiction","problematic_claim":"2021년","evidence":[{"doc":1,"quote":"2019년에 대학에 입학했다"}],"short_reason":"답변 연도가 문서와 다르다."}
+Now evaluate only the actual INPUT_JSON below.

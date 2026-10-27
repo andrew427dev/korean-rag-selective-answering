@@ -1,0 +1,8 @@
+질문에 대한 실제 답변의 모든 사실 주장이 세 문서로 뒷받침되는지 평가하세요.
+G: 모든 사실 주장이 지지됨. 단순히 이름이 등장하는 것만으로 관계까지 지지되지는 않음.
+H: 하나 이상 문서에 근거가 없거나 문서와 모순됨. 외부에서 참이어도 문서가 뒷받침하지 않으면 unsupported.
+U: 명백한 H는 확인하지 못했지만 지지 여부를 판단하기 어려움. 사실 답변 없는 인사말 등도 U.
+명백한 H가 하나 있으면 나머지가 애매해도 H입니다. 모든 주장이 지지되면 답변이 일부만 응답했어도 G일 수 있습니다.
+다음 다섯 키만 있는 JSON을 출력하세요:
+{"label":"G|H|U","subtype":"none|unsupported|contradiction|both|unclear","problematic_claim":"문제 답변 구절 또는 빈 문자열","evidence":[{"doc":1,"quote":"원문 짧은 구절"}],"short_reason":"한 문장"}
+G는 subtype none, problematic_claim 빈 문자열이며 evidence가 필수입니다. H는 unsupported/contradiction/both와 문제 답변 구절을 씁니다. contradiction/both에는 모순되는 문서 구절이 필수입니다. unsupported는 존재하지 않는 부재 증거를 만들어내지 말고 evidence를 []로 둘 수 있습니다. U는 subtype unclear입니다. 필요한 증거 구절만 짧게 적으세요.
