@@ -1,6 +1,7 @@
 """사람 표지를 모델에 전달하지 않는 별도 1200건 평가 경계의 합성 시험."""
 
 from contextlib import ExitStack, redirect_stdout
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import importlib.util
 import io
@@ -200,6 +201,24 @@ class FakeContext:
 
 
 class ContextJudgeTests(unittest.TestCase):
+    def test_fresh_capacity_requires_account_specific_recent_confirmation(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(aux.Path, "home", return_value=Path(tmp).resolve()):
+            root = Path(tmp).resolve()/"workspace/korean-rag-thesis-fresh-example"
+            (root/"ops").mkdir(parents=True)
+            proof = root/"ops/personal-storage.json"
+            record = dict(approved_root=str(root), safe_to_write_new_run_workspace=True,
+                          quota_limit_bytes=1_000_000, capacity_source="operator_account_specific",
+                          confirmation_reference="fictional", verified_at=datetime.now(timezone.utc).isoformat())
+            with patch.object(aux.subprocess, "run", return_value=SimpleNamespace(returncode=1)), \
+                    patch.object(aux.subprocess, "check_output", return_value="250000 home"):
+                proof.write_text(json.dumps(record))
+                self.assertEqual(aux.available_personal_bytes(root), 750000)
+                for change in ({"approved_root":"/other"}, {"capacity_source":"shared_nas"},
+                               {"verified_at":(datetime.now(timezone.utc)-timedelta(days=2)).isoformat()}):
+                    proof.write_text(json.dumps({**record, **change}))
+                    with self.assertRaisesRegex(ValueError, "current_personal_quota"):
+                        aux.available_personal_bytes(root)
+
     def test_normal_cli_resumes_preserved_errors_and_excludes_labels_answers_and_scores(
         self,
     ):

@@ -260,8 +260,12 @@ class ReviewReportTests(unittest.TestCase):
         self.now += timedelta(hours=48)
         self.assertEqual(self.batch("context_repeat")["count"], 6)
         self.assertEqual(self.freeze("context")["count"], 60)
-        for _ in range(6):
+        for group in range(6):
             self.assertEqual(self.batch("answer")["count"], 10)
+            if group == 0:
+                # 같은 답을 합쳐 10문항을 1분 만에 읽은 합성 자료에도 최소 예약을 유지한다.
+                state, _, _ = reviewed_state(self.root, self.a, self.b)
+                self.assertEqual(state.reserved_minutes(), 50 * 0.5 + 6 * 5 / 6 + 95)
         with self.assertRaisesRegex(ValueError, "48_hours"):
             self.release("answer_repeat", with_g6=True)
         self.now += timedelta(hours=48)
@@ -512,6 +516,43 @@ class ReviewReportTests(unittest.TestCase):
                     "renewed_human_confirmation": True,
                 },
             )
+
+    def test_answer_session_forecast_uses_unique_questions_and_reserves_repeats(self):
+        # 60문항이 각각 서로 다른 두 답변을 제공하되 검수 소요의 단위는 질문이다.
+        preds = self.root / self.g6["predictions_path"]
+        rows = [json.loads(line) for line in preds.read_text().splitlines()]
+        for row in rows:
+            if row["strategy"] == "D":
+                row["answer_text"] = "다른 합성 답변"
+        preds.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        self.g6["predictions_sha256"] = file_sha256(preds)
+        for _ in range(6):
+            self.batch("context")
+        self.now += timedelta(hours=48)
+        self.batch("context_repeat")
+        self.freeze("context")
+        first = self.release("answer", with_g6=True)
+        self.assertEqual(len(first["packet"]["items"]), 20)
+        self.now += timedelta(minutes=80)
+        response = self.received_payload(first)
+        response["session"].update(start=(self.now - timedelta(minutes=80)).isoformat(),
+                                   active_minutes=80)
+        self.bind_source(first, response)
+        self.call("receive", response, with_g6=True)
+        second = self.release("answer", with_g6=True)
+        budget = second["packet"]["time_budget"]
+        self.assertEqual(budget["reserved_minutes"], (50 + 6) * 8 + 20 + 15 + 60)
+        self.assertTrue(budget["notify_over_8h"])
+        # 다시 10문항이 오래 걸리면, 낮은 수동 전망으로 다음 묶음을 열지 않는다.
+        self.now += timedelta(minutes=200)
+        response = self.received_payload(second)
+        response["session"].update(start=(self.now - timedelta(minutes=200)).isoformat(),
+                                   active_minutes=200)
+        self.bind_source(second, response)
+        self.call("receive", response, with_g6=True)
+        with self.assertRaisesRegex(ValueError, "budget_stop_or_reconsult"):
+            self.call("release", {"phase": "answer", "remaining_minutes": 0,
+                                  "renewed_human_confirmation": True}, with_g6=True)
 
     def test_repeat_warning_accounts_for_questions_and_labels_separately(self):
         from types import SimpleNamespace

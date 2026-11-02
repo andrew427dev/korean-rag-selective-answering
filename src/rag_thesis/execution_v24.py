@@ -285,7 +285,35 @@ def current_job(root):
     return job
 
 
-def school_checks(root, destination):
+def _runtime(fresh):
+    if fresh:
+        from . import fresh_runtime_v24
+
+        return (
+            fresh_runtime_v24.load_runtime_inputs,
+            fresh_runtime_v24.measure_retrieval,
+            fresh_runtime_v24.make_generator,
+        )
+    return load_runtime_inputs, measure_retrieval, make_generator
+
+
+def _warmup_ids(root, gate):
+    path = (
+        gate["pilot_manifest_path"]
+        if gate.get("execution_mode") == "independent_fresh_v24"
+        else "runs/pilot-v2/manifest.json"
+    )
+    return _object(contained_path(root, path))["plan"]["warmup_query_ids"]
+
+
+def _regression_requirements(fresh):
+    modules = ["test_v24_execution", "test_v24_review_report"]
+    if fresh:
+        return modules + ["test_v24_fresh_pilot", "test_v24_fresh_execution"], 306
+    return modules, 271
+
+
+def school_checks(root, destination, *, fresh=False):
     """새 복구 환경에서 실제 테스트와 BGE→Qwen 예열·추론을 수행한다."""
     verify_execution_environment(root)
     env = dict(os.environ, PYTHONPATH=str(root / "src"), PYTHONDONTWRITEBYTECODE="1")
@@ -298,21 +326,21 @@ def school_checks(root, destination):
             stderr=subprocess.STDOUT,
         )
     output = (destination / "tests.log").read_text()
+    modules, minimum = _regression_requirements(fresh)
     if (
         p.returncode
         or not re.search(r"\nOK\s*$", output)
-        or not all(
-            name in output for name in ("test_v24_execution", "test_v24_review_report")
-        )
+        or not all(name in output for name in modules)
     ):
         raise ValueError("school_method_regression_failed")
     counts = re.findall(r"^Ran (\d+) tests? in ", output, re.MULTILINE)
-    if not counts or int(counts[-1]) < 271:
+    if not counts or int(counts[-1]) < minimum:
         raise ValueError("incomplete_school_regression")
-    inputs = load_runtime_inputs(root)
+    load, measure, generator = _runtime(fresh)
+    inputs = load(root)
     ids = inputs["warmup_ids"]
-    measured = measure_retrieval(root, ids, ids, destination / "warmup-retrieval")
-    worker = make_generator(
+    measured = measure(root, ids, ids, destination / "warmup-retrieval")
+    worker = generator(
         root, {q: inputs["queries"][q] for q in ids}, measured, destination
     )
     try:
@@ -329,7 +357,7 @@ def school_checks(root, destination):
         "test_count": int(counts[-1]),
         "synthetic_response_finish": result.finish_reason,
         "warmup_count": len(measured),
-        "required_case_modules": ["test_v24_execution", "test_v24_review_report"],
+        "required_case_modules": modules,
     }
 
 
@@ -348,6 +376,9 @@ def _files(root, directory):
 
 def _verify_preflight(root, gate):
     proof = gate["preflight"]
+    modules, minimum = _regression_requirements(
+        gate.get("execution_mode") == "independent_fresh_v24"
+    )
     if aware_datetime(gate.get("checked_at")) > datetime.now(timezone.utc):
         raise ValueError("future_method_freeze")
     directory = contained_path(root, Path(proof["directory"]))
@@ -355,7 +386,8 @@ def _verify_preflight(root, gate):
         not directory.is_relative_to(root / "diagnostics/v24-preflight")
         or not re.fullmatch("[0-9]+", proof["job_id"])
         or proof["recovery_root"] != str(root)
-        or proof["test_count"] < 271
+        or proof["test_count"] < minimum
+        or proof.get("required_case_modules") != modules
         or proof["warmup_count"] != 5
         or proof["synthetic_response_finish"] != "eos"
         or not proof["files_sha256"]
@@ -368,14 +400,12 @@ def _verify_preflight(root, gate):
         or not re.search(
             r"^Ran " + str(proof["test_count"]) + r" tests? in ", log, re.MULTILINE
         )
-        or any(
-            name not in log for name in ("test_v24_execution", "test_v24_review_report")
-        )
+        or any(name not in log for name in modules)
     ):
         raise ValueError("successful_bound_school_test_log_required")
     if not re.fullmatch(r"gpu[0-9]+-pod-" + proof["job_id"], proof["host"]):
         raise ValueError("school_preflight_host_job_binding_changed")
-    warmups = _object(root / "runs/pilot-v2/manifest.json")["plan"]["warmup_query_ids"]
+    warmups = _warmup_ids(root, gate)
     warm_measure = directory / "warmup-retrieval"
     for q in warmups:
         row = _object(contained_path(root, warm_measure / (q + ".json")))
@@ -407,24 +437,38 @@ def _verify_preflight(root, gate):
         raise ValueError("frozen_source_snapshot_changed")
 
 
-def freeze(root):
+def freeze(root, *, fresh=False):
     root = Path(root).resolve(strict=True)
     job = current_job(root)
     gatepath = contained_path(root, Path(G5A))
     if gatepath.exists():
-        return load_g5a(root, gatepath)
+        record = load_g5a(root, gatepath)
+        if (record.get("execution_mode") == "independent_fresh_v24") != fresh:
+            raise ValueError("experiment_root_already_frozen_in_other_mode")
+        return record
     blocked = (RUN, G6, PACKAGE + "/private/review-live/ledger.sqlite3")
     if any(contained_path(root, Path(name)).exists() for name in blocked):
         raise ValueError("final_outputs_or_review_predate_freeze")
-    initial = basis(root)
+    if fresh:
+        from .fresh_basis_v24 import fresh_basis
+
+        initial = fresh_basis(root, stage=True)
+        check = fresh_basis
+    else:
+        initial = basis(root)
+        check = basis
     directory = private_dir(root, "diagnostics/v24-preflight/" + uuid4().hex)
     for rel, h in initial["code_sha256"].items():
         dest = directory / "source-snapshot" / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(contained_path(root, Path(rel)).read_bytes())
         _hash_matches(dest, h)
-    checks = school_checks(root, directory)
-    if basis(root) != initial or any(
+    checks = (
+        school_checks(root, directory, fresh=True)
+        if fresh
+        else school_checks(root, directory)
+    )
+    if check(root) != initial or any(
         contained_path(root, Path(name)).exists() for name in blocked
     ):
         raise ValueError("method_changed_during_freeze")
@@ -451,8 +495,8 @@ def freeze(root):
 
 
 def load_g5a(root, gate_path):
+    _same_gate_path(Path(root), gate_path, G5A)
     root = Path(root).resolve(strict=True)
-    _same_gate_path(root, gate_path, G5A)
     gate = _object(root / G5A)
     if (
         gate.get("protocol_id"),
@@ -461,7 +505,15 @@ def load_g5a(root, gate_path):
         gate.get("status"),
     ) != (PROTOCOL, 1, "G5a", "passed"):
         raise ValueError("v24_G5a_required")
-    if any(gate.get(key) != value for key, value in basis(root).items()):
+    if "execution_mode" in gate:
+        if gate["execution_mode"] != "independent_fresh_v24":
+            raise ValueError("unknown_experiment_mode")
+        from .fresh_basis_v24 import fresh_basis
+
+        expected = fresh_basis(root)
+    else:
+        expected = basis(root)
+    if any(gate.get(key) != value for key, value in expected.items()):
         raise ValueError("G5a_frozen_input_or_code_changed")
     _verify_preflight(root, gate)
     return gate
@@ -469,7 +521,7 @@ def load_g5a(root, gate_path):
 
 def _plan(root, gate):
     sample = _object(root / gate["parent_plan_path"])
-    warmups = _object(root / "runs/pilot-v2/manifest.json")["plan"]["warmup_query_ids"]
+    warmups = _warmup_ids(root, gate)
     plan = build_experiment_plan("final", sample["query_ids"], warmups, TAU)
     plan["protocol_id"] = PROTOCOL
     if len(plan["tasks"]) != 4800:
@@ -529,7 +581,7 @@ def _read_terminal(root, run, path, key, identity):
     return record
 
 
-def _check_decision(record, measured):
+def _check_decision(record, measured, *, tau=TAU):
     """저장된 상태가 실제 게이트와 실제 생성 종료 기록에서 도출되는지 확인한다."""
     if (
         measured["query_id"] != record.query_id
@@ -572,7 +624,7 @@ def _check_decision(record, measured):
             return
     rejected = (
         record.strategy == "C"
-        and should_abstain(measured["scores"][0], TAU)
+        and should_abstain(measured["scores"][0], tau)
         or record.strategy == "D"
         and record.gate_result is False
     )
@@ -708,8 +760,8 @@ def _g6_data(root, gate):
 
 
 def load_g6(root, gate_path):
+    _same_gate_path(Path(root), gate_path, G6)
     root = Path(root).resolve(strict=True)
-    _same_gate_path(root, gate_path, G6)
     gate = load_g5a(root, G5A)
     record = _object(root / G6)
     stamp = aware_datetime(record.get("checked_at"))
@@ -756,7 +808,10 @@ def run_final(root, g5a_path):
                 _hash_matches(contained_path(root, Path(name)), value)
         elif any((run / "terminals").iterdir()) or (run / "predictions.jsonl").exists():
             raise ValueError("orphan_terminals_without_manifest")
-        measured = measure_retrieval(
+        load, measure, generator = _runtime(
+            gate.get("execution_mode") == "independent_fresh_v24"
+        )
+        measured = measure(
             root,
             plan["query_ids"],
             plan["warmup_query_ids"],
@@ -771,9 +826,9 @@ def run_final(root, g5a_path):
         if (run / "predictions.jsonl").exists() and len(completed) != 4800:
             raise ValueError("orphan_incomplete_journal")
         if len(completed) < 4800:
-            inputs = load_runtime_inputs(root)
+            inputs = load(root)
             ids = plan["warmup_query_ids"]
-            worker = make_generator(
+            worker = generator(
                 root,
                 {q: inputs["queries"][q] for q in ids},
                 {q: cached_retrieval(inputs, q) for q in ids},

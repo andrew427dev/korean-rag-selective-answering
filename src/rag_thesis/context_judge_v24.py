@@ -1,7 +1,7 @@
 """봉인된 보조 충분성 평가. 모델에는 질문과 순위가 고정된 지문 3개만 전달한다."""
 
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import math
 from pathlib import Path
@@ -166,14 +166,38 @@ def bound_inputs(root):
     return manifest, tasks
 
 
-def evaluator_assets(root, manifest, tasks):
-    # 실행 노드에서만 실제 계정 quota 및 고정 모델을 검사한다. 다운로드는 하지 않는다.
-    quota = subprocess.run(["quota", "-v"], capture_output=True, text=True, timeout=15)
-    if quota.returncode != 0:
+def available_personal_bytes(root):
+    try:
+        quota = subprocess.run(["quota", "-v"], capture_output=True, text=True, timeout=15)
+        if quota.returncode == 0:
+            return min(quota_available(quota.stdout), shutil.disk_usage(root).free)
+    except (FileNotFoundError, subprocess.TimeoutExpired, ValueError):
+        pass
+    # 새 실험에 한해 운영자가 확인한 개인 한도와 현재 계정 사용량을 결합한다.
+    evidence_path = contained_path(root, "ops/personal-storage.json")
+    if (root.parent != (Path.home() / "workspace").resolve()
+            or not re.fullmatch(r"korean-rag-thesis-fresh-[a-z0-9]+(?:-[a-z0-9]+)*", root.name)
+            or not evidence_path.is_file()):
         raise ValueError("current_personal_quota_required")
-    capacity = require_capacity(
-        min(quota_available(quota.stdout), shutil.disk_usage(root).free), 0
-    )
+    evidence = _object(evidence_path)
+    observed = datetime.fromisoformat(evidence["verified_at"])
+    limit = evidence.get("quota_limit_bytes")
+    if (evidence.get("safe_to_write_new_run_workspace") is not True
+            or evidence.get("approved_root") != str(root)
+            or evidence.get("capacity_source") != "operator_account_specific"
+            or not evidence.get("confirmation_reference") or observed.tzinfo is None
+            or not timedelta(0) <= datetime.now(timezone.utc) - observed <= timedelta(days=1)
+            or type(limit) is not int or limit <= 0):
+        raise ValueError("current_personal_quota_required")
+    used = int(subprocess.check_output(["du", "-sx", "-B1", str(Path.home())],
+                                      text=True, timeout=120).split()[0])
+    if used < 0:
+        raise ValueError("invalid_account_usage")
+    return max(0, min(limit - used, shutil.disk_usage(root).free))
+
+
+def evaluator_assets(root, manifest, tasks):
+    capacity = require_capacity(available_personal_bytes(root), 0)
     fields = _object(root / ASSET_RECORD)
     folder = contained_path(root, Path(fields["path"]))
     if {f.name for f in folder.iterdir() if f.name != ".cache"} != set(ASSET_FILES):

@@ -190,6 +190,7 @@ class Review:
         n = sum(p == "context" for p, _ in self.received)
         remaining_context = 66 - sum(p.startswith("context") for p, _ in self.received)
         rate = self.category_minutes.get("context", 0) / n if n >= 10 else 3.8
+        answer_rate, repeat_rate = 0.5, 5 / 6
         if "context" not in self.frozen or "answer" not in self.decks:
             answers, repeats = 60, 6
         else:
@@ -197,21 +198,23 @@ class Review:
                 aid: q for (q, _), (_, aid) in self.cd.items() if aid is not None
             }
 
-            def remaining_questions(phase):
-                return len(
-                    {
-                        by_answer[key]
-                        for key, _ in self.decks[phase]
-                        if (phase, key) not in self.received
-                    }
-                )
+            def question_workload(phase, minimum_rate):
+                # C/D 답변이 둘인 문항도 한 번 센다. 일부 답변만 받은 문항은 남겨 둔다.
+                questions = {by_answer[key] for key, _ in self.decks[phase]}
+                pending = {by_answer[key] for key, _ in self.decks[phase]
+                           if (phase, key) not in self.received}
+                completed = len(questions) - len(pending)
+                if completed:
+                    observed = self.category_minutes.get(phase, 0) / completed
+                    minimum_rate = max(minimum_rate, observed)
+                return len(pending), minimum_rate
 
-            answers = remaining_questions("answer")
-            repeats = remaining_questions("answer_repeat")
+            answers, answer_rate = question_workload("answer", answer_rate)
+            repeats, repeat_rate = question_workload("answer_repeat", max(repeat_rate, answer_rate))
         return (
             remaining_context * rate
-            + answers * 0.5
-            + repeats * 5 / 6
+            + answers * answer_rate
+            + repeats * repeat_rate
             + max(0, 20 - self.category_minutes.get("guidance", 0))
             + max(0, 15 - self.category_minutes.get("resolution", 0))
             + max(0, 60 - self.category_minutes.get("results", 0))

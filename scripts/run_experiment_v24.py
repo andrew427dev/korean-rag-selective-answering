@@ -10,7 +10,7 @@ import sys
 
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("freeze", "run", "verify"))
+    parser.add_argument("command", choices=("freeze", "freeze-fresh", "run", "verify"))
     parser.add_argument("--root", required=True, type=Path)
     args = parser.parse_args(argv)
     root = args.root.resolve()
@@ -28,8 +28,8 @@ def main(argv=None):
     import json
     from rag_thesis.execution_v24 import freeze, run_final, load_g6, G5A, G6
 
-    if args.command == "freeze":
-        record = freeze(root)
+    if args.command in ("freeze", "freeze-fresh"):
+        record = freeze(root, fresh=args.command == "freeze-fresh")
     elif args.command == "run":
         record = run_final(root, G5A)
     else:

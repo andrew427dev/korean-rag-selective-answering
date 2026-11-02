@@ -357,9 +357,11 @@ def auxiliary_context(root, basis, human):
 
 
 def write_report(root, g5a, g6, destination):
+    g5a = contained_path(Path(root), Path(g5a))
+    g6 = contained_path(Path(root), Path(g6))
+    destination = contained_path(Path(root), Path(destination))
     root = Path(root).resolve(strict=True)
     require_school_job(root)
-    destination = contained_path(root, Path(destination))
     if destination.exists():
         raise FileExistsError(destination)
     evaluated, human, review, basis = report_data(root, g5a, g6)
