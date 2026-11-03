@@ -225,7 +225,8 @@ def report_data(root, g5a, g6):
         raise ValueError("human_time_cap_requires_reconsult")
     completed = load_g6(root, g6)
     parent = parse(contained_path(root, gate["parent_plan_path"]).read_bytes())
-    data, _ = read_bundle(contained_path(root, Path("data/prepared/v1")))
+    data_root = Path(gate["sealed_origin"]) if gate.get("execution_mode") == "sealed_ssd_v24" else root
+    data, _ = read_bundle(contained_path(data_root, Path("data/prepared/v1")))
     originals = {r["query_id"]: r for r in data["labels"]}
     queries = {r["query_id"]: r for r in data["queries"]}
     predictions = load_completed(

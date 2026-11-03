@@ -187,7 +187,12 @@ class ExperimentIOTests(unittest.TestCase):
 
     def test_calibrate_writes_verifiable_v23_gate_not_old_human_flag(self):
         args, digest = self.fixture()
-        with patch.object(self.subject, 'CALIBRATION_PLAN_SHA256', digest):
+        # Synthetic lock contains numpy==2.3.5; the school runtime check runs unmocked elsewhere.
+        with (
+            patch.object(self.subject, 'CALIBRATION_PLAN_SHA256', digest),
+            patch.object(self.subject.platform, 'python_version', return_value='3.12.14'),
+            patch.object(self.subject.importlib.metadata, 'version', side_effect={'numpy': '2.3.5'}.__getitem__),
+        ):
             context = self.subject.prepare_experiment(self.root, args)
             docs = tuple(ScoredDocument(Document(str(i), '서울은 가상 정답'), .9 - i / 10) for i in range(3))
             retrievals = {q: Retrieval(q, docs, 1.) for q in self.ids}
@@ -213,7 +218,12 @@ class ExperimentIOTests(unittest.TestCase):
 
     def test_calibration_analysis_rejects_wrong_installed_environment_before_statistics(self):
         args, digest = self.fixture()
-        with patch.object(self.subject, 'CALIBRATION_PLAN_SHA256', digest):
+        # Synthetic lock contains numpy==2.3.5; the school runtime check runs unmocked elsewhere.
+        with (
+            patch.object(self.subject, 'CALIBRATION_PLAN_SHA256', digest),
+            patch.object(self.subject.platform, 'python_version', return_value='3.12.14'),
+            patch.object(self.subject.importlib.metadata, 'version', side_effect={'numpy': '2.3.5'}.__getitem__),
+        ):
             context = self.subject.prepare_experiment(self.root, args)
             docs = tuple(ScoredDocument(Document(str(i), '서울은 가상 정답'), .9 - i / 10) for i in range(3))
             retrievals = {q: Retrieval(q, docs, 1.) for q in self.ids}

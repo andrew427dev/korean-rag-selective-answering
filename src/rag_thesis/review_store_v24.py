@@ -14,6 +14,15 @@ from .protocol_v23 import contained_path
 from .review_v24 import Review, fingerprint
 
 
+# A local editable form that added material or lost its blinded identity needs review.
+LOCAL_SURFACE_WARNINGS = {
+    "local_review_item_order_or_identity_changed", "local_review_session_surface_changed",
+    "notion_question_document_or_answer_changed", "notion_review_surface_changed",
+    "notion_review_field_label_changed", "hidden_markup_in_review_field",
+    "possible_unblinding_in_review_note",
+}
+
+
 def parse(raw):
     def invalid(value):
         raise ValueError("nonfinite_json")
@@ -154,6 +163,7 @@ def transact(root, g5a, g6, uid, action, raw, now=None):
                 (uid, now.isoformat(), action, raw, str(exc)),
             )
             if isinstance(payload, dict):
+                local_surface_warning = None
                 marked = [payload, payload.get("row")]
                 if isinstance(payload.get("rows"), list):
                     marked.extend(payload["rows"])
@@ -164,6 +174,7 @@ def transact(root, g5a, g6, uid, action, raw, now=None):
                         source = None
                     if isinstance(source, dict):
                         marked.extend((source, source.get("confirmation")))
+                        local_surface_warning = source.get("local_surface_warning")
                 suspect_surface = action == "receive" and str(exc) in {
                     "blinded_page_reused_across_items_or_batches",
                     "unrecognized_or_unblinded_ancestor",
@@ -174,7 +185,7 @@ def transact(root, g5a, g6, uid, action, raw, now=None):
                     "opaque_review_page_title_required",
                     "unexpected_legacy_review_surface",
                 }
-                if suspect_surface or any(
+                if suspect_surface or (isinstance(local_surface_warning, str) and local_surface_warning in LOCAL_SURFACE_WARNINGS) or any(
                     isinstance(row, dict) and row.get("exposed") is True
                     for row in marked
                 ):

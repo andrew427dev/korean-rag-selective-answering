@@ -505,6 +505,10 @@ def load_g5a(root, gate_path):
         gate.get("status"),
     ) != (PROTOCOL, 1, "G5a", "passed"):
         raise ValueError("v24_G5a_required")
+    if gate.get("execution_mode") == "sealed_ssd_v24":
+        from .sealed_gate_v24 import load_method
+
+        return load_method(root, gate_path)
     if "execution_mode" in gate:
         if gate["execution_mode"] != "independent_fresh_v24":
             raise ValueError("unknown_experiment_mode")
@@ -763,6 +767,10 @@ def load_g6(root, gate_path):
     _same_gate_path(Path(root), gate_path, G6)
     root = Path(root).resolve(strict=True)
     gate = load_g5a(root, G5A)
+    if gate.get("execution_mode") == "sealed_ssd_v24":
+        from .sealed_complete_v24 import load_complete
+
+        return load_complete(root, gate_path)
     record = _object(root / G6)
     stamp = aware_datetime(record.get("checked_at"))
     if not aware_datetime(gate["checked_at"]) <= stamp <= datetime.now(
@@ -784,6 +792,8 @@ def run_final(root, g5a_path):
     root = Path(root).resolve(strict=True)
     job = current_job(root)
     gate = load_g5a(root, g5a_path)
+    if gate.get("execution_mode") == "sealed_ssd_v24":
+        raise ValueError("sealed_mode_requires_encrypted_worker")
     if contained_path(root, Path(G6)).exists():
         return load_g6(root, G6)
     verify_execution_environment(root)
