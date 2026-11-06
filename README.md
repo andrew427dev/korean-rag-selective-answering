@@ -32,7 +32,13 @@ A는 항상 답변하도록 지시하고, B는 프롬프트로 답변 보류를 
 
 ## 모델 없는 검사
 
-Python 3.12 이상과 NumPy 2.3.5를 기준으로 합니다. 암호화 검사는 cryptography도 필요합니다. 환경별 의존성과 SSD 전용 경로 검사는 문서를 확인해 주세요.
+Python 3.12 이상과 NumPy 2.3.5를 기준으로 합니다. 합성 암호화 검사는 OpenSSL 실행파일도 사용합니다. 현재 검사는 개인 연구 환경의 경로를 포함하므로 모든 컴퓨터에서 clone 직후 실행되는 범용 패키지는 아닙니다.
+
+- macOS: 쓰기 가능한 `/Volumes/HUFS-Thesis/Project/tmp`와 `/opt/homebrew/bin/openssl`이 필요합니다. 현재 연구용 SSD를 먼저 열어야 합니다.
+- 다른 OS: 저장소의 `tmp`와 `/usr/bin/openssl`을 사용합니다. 현재 전체 검증 기록은 macOS에서 수행한 것이며 다른 OS 전체 통과를 뜻하지 않습니다.
+- `cryptography`는 보존된 Colab 실행 코드의 추가 의존성입니다. 아래 `src/tests` 합성 검사의 직접 Python 의존성과 구분합니다.
+
+아래 명령은 이 전제조건을 충족한 환경에서 사용합니다. 다른 경로에 맞춘 이식은 별도 작업이며 동결된 실제 실행 소스와 구분해야 합니다.
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests

@@ -15,11 +15,11 @@
 위 구현 문서 중 학교 전용 명령은 현재 Colab 최종 실행 진입점이 아닙니다. 원본과 고정 실행 스냅샷을 구분합니다.
 
 ## 과거 기록
-[기존 상태](status.md), [학교 예비](fresh_pilot_v24.md), [10월 구현](v24_implementation_status.md), [v2.2 요약](research_protocol.md), [v2.3 실행](v23_execution.md), superpowers/ 아래 과거 계획은 작성 당시 상태로 보존합니다. 처음 읽을 때 현재 방법을 먼저 확인하세요.
+[기존 상태](status.md), [학교 예비](fresh_pilot_v24.md), [10월 구현](v24_implementation_status.md), [v2.2 요약](https://github.com/andrew427dev/korean-rag-selective-answering/blob/main/docs/research_protocol.md), [v2.3 실행](v23_execution.md), superpowers/ 아래 과거 계획은 작성 당시 상태로 보존합니다. 처음 읽을 때 현재 방법을 먼저 확인하세요.
 
 ## 검증 기록
 11월5일 원본 핵심364개·시각처리27개·Colab통계8개 통과. 시각처리27개에는 기존fixture13개가 포함되므로 독립 총수로 단순 합산하지 않습니다. 시각 정정은 실제 사용자 진술을 포함한 비공개 운영 확장으로 저장소에서 제외했습니다.
-추가한 간격 변경 검사8개는 기본48시간 보존과 승인된24시간의 배포·접수 경계를 검증합니다. 이번 선별본 전체 검사 결과는 CHANGELOG에 기록합니다. GPU 모델 실행·미공개 결과 종단 검증은 이 검사와 별개입니다.
+추가한 간격 변경 검사8개는 기본48시간 보존과 승인된24시간의 배포·접수 경계를 검증합니다. 당시 선별본 전체 검사 결과는 [변경 기록](https://github.com/andrew427dev/korean-rag-selective-answering/blob/main/CHANGELOG.md)에 보존했습니다. GPU 모델 실행·미공개 결과 종단 검증은 이 검사와 별개입니다.
 
 11월5일 밤~6일 새벽 분석 연결 검사12개를 추가했습니다. 원본 전체392개가166.560초에 통과했습니다. 실제 검수 대기 상태에서는 결과 읽기가0회였으며 검수 원장은 바뀌지 않았습니다. 최종 연구 자료 결합은 여전히 두 단계 동결 이후입니다.
 
