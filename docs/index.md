@@ -7,6 +7,8 @@
 - [반복 검수 간격](review_interval.md):최소24시간 확정,48시간 원안·변경 이력 보존
 - [Colab 코드 보존본](../experiments/colab/README.md): 실제 코드와 재현 가능한 범위
 
+최종 분석의 순수 함수와 합성 검사는 있으나 실제 Colab 운영 로더·분석/저장 진입점 구현과 그 검증은 남아 있습니다. 대기 중 코드를 준비하고, 두 검수 확정 이후 실제 전체 결과를 결합합니다.
+
 ## 구현 참고
 - [본 실행 계약](v24_execution_contract.md), [눈가림 검수·보고](v24_review_reporting.md), [SSD 검수](v24_local_review.md)
 - [공개 저장 사전시험](sealed_basis_preflight_v24.md), [암호화 방법](v24_sealed_method.md)
