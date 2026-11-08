@@ -64,7 +64,7 @@ class ReceiverTests(unittest.TestCase):
         )
         self.assertFalse(cp["human_release_authorized"])
         with (
-            TemporaryDirectory(prefix="sealed-receiver-") as d,
+            TemporaryDirectory(dir=worker_tests.SCRATCH, prefix="sealed-receiver-") as d,
             patch.object(store, "PROJECT", Path(d).parents[1]),
         ):
             path = Path(d) / "operator-checkpoints" / "checkpoint.json"
