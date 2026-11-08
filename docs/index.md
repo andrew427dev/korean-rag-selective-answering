@@ -7,7 +7,7 @@
 - [반복 검수 간격](review_interval.md):최소24시간 확정,48시간 원안·변경 이력 보존
 - [Colab 코드 보존본](../experiments/colab/README.md): 실제 코드와 재현 가능한 범위
 
-최종 분석 실행기와 합성 재현 예시를 준비했습니다. 240개 가상 암호문을 읽고 자동·사람 통계표와 그림을 저장합니다. 실제 분석은 답변 반복 검수와 확정 후 진행합니다.
+11월 8일 기준으로 검수 두 단계와 실자료 분석을 완료했고 1차 제출용 원고를 검토하고 있습니다. 저장소의 재현 예시는 가상 암호문 240묶음을 읽어 통계표와 그림을 생성합니다.
 
 ## 구현 참고
 - [본 실행 계약](v24_execution_contract.md), [눈가림 검수·보고](v24_review_reporting.md), [SSD 검수](v24_local_review.md)
@@ -19,7 +19,7 @@
 ## 과거 기록
 [기존 상태](status.md), [학교 예비](fresh_pilot_v24.md), [10월 구현](v24_implementation_status.md), [v2.2 요약](https://github.com/andrew427dev/korean-rag-selective-answering/blob/main/docs/research_protocol.md), [v2.3 실행](v23_execution.md), superpowers/ 아래 과거 계획은 작성 당시 상태로 보존합니다. 처음 읽을 때 현재 방법을 먼저 확인하세요.
 
-## 검증 기록
+## 11월 5~7일 시점의 검증 이력
 11월5일 원본 핵심364개·시각처리27개·Colab통계8개 통과. 시각처리27개에는 기존fixture13개가 포함되므로 독립 총수로 단순 합산하지 않습니다. 시각 정정은 실제 사용자 진술을 포함한 비공개 운영 확장으로 저장소에서 제외했습니다.
 추가한 간격 변경 검사8개는 기본48시간 보존과 승인된24시간의 배포·접수 경계를 검증합니다. 당시 선별본 전체 검사 결과는 [변경 기록](https://github.com/andrew427dev/korean-rag-selective-answering/blob/main/CHANGELOG.md)에 보존했습니다. GPU 모델 실행·미공개 결과 종단 검증은 이 검사와 별개입니다.
 
