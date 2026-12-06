@@ -14,7 +14,7 @@ python scripts/verify_published_results.py
 
 ## 2. 합성 회귀 시험
 
-Python 3.13, `requirements-test.txt`의 NumPy 2.3.5와 cryptography 45.0.5, OpenSSL을 사용합니다. Linux의 기본 OpenSSL 경로는 `/usr/bin/openssl`, macOS의 암호화 통합 시험은 Homebrew OpenSSL 경로를 전제로 합니다. 검수 집계·공개 표 검산 시험만 실행할 때는 OpenSSL이 필요하지 않습니다.
+전체 회귀 시험은 Linux에서 실행하는 것을 권장합니다. Python 3.13, `requirements-test.txt`의 NumPy 2.3.5와 cryptography 45.0.5, `/usr/bin/openssl`을 사용합니다. 아래 명령은 Linux 기준입니다. 검수 집계·공개 표 검산 시험만 실행할 때는 OpenSSL이 필요하지 않습니다.
 
 ```sh
 python -m venv .venv
@@ -22,6 +22,12 @@ python -m venv .venv
 python -m pip install -r requirements-test.txt
 mkdir -p tmp
 TMPDIR="$PWD/tmp" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m unittest discover -s tests
+```
+
+macOS의 전체 암호화 통합 시험은 기존 연구 환경을 보존한 코드이므로, `/opt/homebrew/bin/openssl`과 연결된 논문 볼륨의 `/Volumes/HUFS-Thesis/Project/tmp`가 필요합니다. 이 환경이 있는 경우 위 마지막 명령 대신 다음을 실행합니다. 임의의 저장소 `tmp`로 바꾸면 경로 보호 검사에서 실패합니다. 해당 볼륨이 없는 일반 macOS 환경에서는 공개 집계 검산을 이용하거나 Linux에서 전체 시험을 실행하세요.
+
+```sh
+TMPDIR=/Volumes/HUFS-Thesis/Project/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m unittest discover -s tests
 ```
 
 테스트의 가상 오류·재개 로그는 실제 연구 결과가 아닙니다. 네트워크나 GPU를 사용하지 않습니다. 임시 키는 시험 폴더에서 생성·삭제하며 실제 운영 키는 사용하지 않습니다. 암호화 수신·운영 코드는 연구 환경의 경로 제한을 유지합니다. 이를 범용 실행기로 사용하려고 보안 검사를 끄지 마세요.
