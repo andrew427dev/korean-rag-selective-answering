@@ -11,7 +11,7 @@ from rag_thesis import (
     sealed_complete_v24 as finish,
     sealed_worker_v24 as sw,
 )
-from test_sealed_worker_v24 import keypair
+from test_sealed_worker_v24 import OPENSSL, keypair
 from test_v24_sealed_receive import store
 
 
@@ -58,6 +58,9 @@ class SealedCompletionTests(unittest.TestCase):
         gate_hash = finish.file_sha256(self.root / ex.G5A)
         self.binding = finish._binding(self.gate, gate_hash)
         for boundary in (
+            # Keep the archived macOS operator unchanged; run real fixture crypto
+            # with the platform-specific OpenSSL used to create these test keys.
+            patch.object(finish, "OPENSSL", OPENSSL),
             patch.object(finish, "_local", side_effect=lambda p: Path(p)),
             patch.object(ex, "load_g5a", return_value=self.gate),
         ):
