@@ -2,22 +2,35 @@
 
 이 저장소는 실행 코드, 고정 설정, 합성 시험과 최종 집계 결과를 제공합니다. 원본 지문·개별 예측·직접 검수 판정 및 대응표·키·서명본은 배포하지 않습니다. 아래 범위를 구분해 사용하세요.
 
+## 시작 위치
+
+처음 실행한다면 Git으로 저장소를 받고 폴더 안으로 이동합니다. 아래 모든 명령은 이 저장소 루트에서 실행합니다.
+
+```sh
+git clone https://github.com/andrew427dev/korean-rag-selective-answering.git
+cd korean-rag-selective-answering
+```
+
+집계 검산에는 Python 3.11 이상만 필요합니다. 전체 합성 시험에는 Python 3.13과 별도 시험 의존성이 필요합니다. 두 경로를 구분해 사용하세요.
+
 ## 1. 공개 집계 검산: GPU와 다운로드 불필요
 
 Python 3.11 이상, 표준 라이브러리만 사용합니다.
 
 ```sh
-python scripts/verify_published_results.py
+python3 scripts/verify_published_results.py
 ```
+
+정상 출력은 `"checks": 741`, `"questions": 1200`, `"verified": "aggregate consistency only"`를 포함한 JSON이며 종료 코드는 0입니다. Python 실행 명령이 `python`인 환경에서는 `python3` 대신 사용합니다. 실패하면 먼저 저장소 파일이 변경되었는지 확인하세요. 오류를 없애려고 집계 수치나 기준 해시를 임의로 바꾸지 않습니다.
 
 [집계 파일](../evidence/final-submission/README.md)의 SHA-256, 집단 합계, 응답·보류·오류 분할, EM 분모, 가중 F1 합계, B−D 정답 차이 분해, 사람 판정 조건별 행동, 답변 근거의 두 분모, 합의 전 일치도를 검사합니다. 집계표만으로 원문 정답 채점이나 부트스트랩 신뢰구간, 인간 판정의 타당성을 다시 검증할 수는 없습니다.
 
 ## 2. 합성 회귀 시험
 
-전체 회귀 시험은 Linux에서 실행하는 것을 권장합니다. Python 3.13, `requirements-test.txt`의 NumPy 2.3.5와 cryptography 45.0.5, `/usr/bin/openssl`을 사용합니다. 아래 명령은 Linux 기준입니다. 검수 집계·공개 표 검산 시험만 실행할 때는 OpenSSL이 필요하지 않습니다.
+전체 회귀 시험은 Linux에서 실행하는 것을 권장합니다. 의존성 설치에는 네트워크가 필요하지만 시험 자체는 모델·외부 서비스를 호출하지 않습니다. Python 3.13, `requirements-test.txt`의 NumPy 2.3.5와 cryptography 45.0.5, `/usr/bin/openssl`을 사용합니다. 아래 명령은 Linux 기준입니다. 검수 집계·공개 표 검산 시험만 실행할 때는 OpenSSL이 필요하지 않습니다.
 
 ```sh
-python -m venv .venv
+python3.13 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-test.txt
 mkdir -p tmp
@@ -35,6 +48,8 @@ TMPDIR=/Volumes/HUFS-Thesis/Project/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src
 GitHub Actions는 공개 저장소일 때만 위 검산과 시험을 실행하도록 구성했습니다. 비공개 상태에서는 작업을 건너뜁니다. GPU·유료 서비스 호출이나 실제 연구 입력을 CI에 넣지 않습니다.
 
 ## 3. 합성 1,200 × 4 결과 보고서
+
+2절의 시험 의존성을 설치한 가상 환경에서 실행합니다. 이 예제에는 NumPy가 필요합니다.
 
 ```sh
 mkdir -p tmp

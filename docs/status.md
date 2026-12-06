@@ -45,4 +45,4 @@ BGE 합성 최대 길이 검사에서 피크 할당 메모리는 2,649,949,184�
 
 학교 GPU 예비 환경은 Linux x86_64, Python 3.12.14, CUDA 12.6용 PyTorch 2.10.0입니다. 72개 패키지 버전은 저장소의 `requirements.lock.txt`에 보존합니다. 원본 자산 리비전·크기·해시는 `configs/assets.json`에 있습니다. 설치 명령만으로 해당 연구 자료까지 복원되지는 않습니다. 당시 환경을 새 장비에 처음부터 다시 설치하는 절차와 배포 파일 해시 잠금은 검증하지 않았습니다.
 
-예비에서는 입력 순서·텍스트·설정·차원이 같을 때만 완료된 임베딩 조각(128개 단위)을 재사용했습니다. 예비에서 산출한 1,200문항의 약 2.30시간은 당시 학교 실행 예산 추정치입니다. 현재 사용법은 [합성 분석 재현](colab_final_analysis.md)에서, 원래 설치·중간 산출물 조건은 [통합 이전 학교 환경 기록](https://github.com/andrew427dev/korean-rag-selective-answering/blob/a48e81bf5887532fd3c5b4e04e9d14c9009d8e24/docs/reproducibility.md)에서 확인할 수 있습니다.
+예비에서는 입력 순서·텍스트·설정·차원이 같을 때만 완료된 임베딩 조각(128개 단위)을 재사용했습니다. 예비에서 산출한 1,200문항의 약 2.30시간은 당시 학교 실행 예산 추정치입니다. 현재 사용법은 [합성 분석 재현](colab_final_analysis.md)에서, 원래 설치·중간 산출물 조건은 [통합 이전 학교 환경 기록](https://github.com/andrew427dev/korean-rag-selective-answering/blob/f1eccb78d1a59859d42e4c8c6a52d2ed6b335ecc/docs/reproducibility.md)에서 확인할 수 있습니다.
