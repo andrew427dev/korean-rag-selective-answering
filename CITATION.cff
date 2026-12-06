@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "이 저장소의 코드와 방법을 인용할 때 아래 정보를 사용해 주세요. 원자료 재현 범위는 docs/reproduction.md를 확인해 주세요."
+title: "한국어 RAG 시스템의 답변 보류 전략 비교 및 상충 관계 분석: 연구 코드와 집계 결과"
+type: software
+authors:
+  - family-names: Lee
+    given-names: Sungjoon
+repository-code: "https://github.com/andrew427dev/korean-rag-selective-answering"
+keywords:
+  - retrieval-augmented generation
+  - abstention
+  - Korean question answering
+  - evidence grounding

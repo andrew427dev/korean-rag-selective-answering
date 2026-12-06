@@ -1,0 +1,9 @@
+group,original_answerable,source_in_top3,population_n,wave,reviewed_n,sufficient,insufficient,uncertain
+1,1,1,447,initial,20,18,1,1
+1,1,1,447,extension,15,12,2,1
+2,0,1,397,initial,19,4,14,1
+2,0,1,397,extension,15,1,14,0
+3,1,0,153,initial,10,0,10,0
+3,1,0,153,extension,15,3,12,0
+4,0,0,203,initial,11,2,9,0
+4,0,0,203,extension,15,1,13,1

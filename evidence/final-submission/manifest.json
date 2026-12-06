@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "data_kind": "observed_aggregate",
+  "paper_version": "signed final; text revision 11",
+  "paper_approved_date": "2026-12-04",
+  "paper_sha256": "1df5f434390aa5bad9286bf77edcbca3e616250331568934b051ec16a5434b9c",
+  "question_count": 1200,
+  "model_outputs": 4800,
+  "signed_groups": 240,
+  "context_review_questions": 120,
+  "answer_review_questions": 84,
+  "unique_reviewed_answers": 64,
+  "independent_context_questions": 24,
+  "independent_unique_answers": 24,
+  "independent_answer_parent_questions": 21,
+  "human_ratings": "initial agreement; final outcome tables after consensus",
+  "files": {
+    "search_groups.csv": {
+      "sha256": "0473542cc50af110a5d58df8ca8ad851b991450fb0dfa556dc0fcfec3d9e8221",
+      "rows": 8
+    },
+    "original_scores_by_group.csv": {
+      "sha256": "79d01426a917ceedf2e9e3bdb0a076eec72ce5202d99d73f5ec4b126e9cd5f53",
+      "rows": 16
+    },
+    "paired_447.csv": {
+      "sha256": "b84b343655616e096e9b786f2cd5010aa67979f5de8b8021ce550d5cab98d283",
+      "rows": 9
+    },
+    "context_actions.csv": {
+      "sha256": "d3d7be54d2fd76d45645399e8d001bc20576c397d09701267f86bb6a3fa19e3d",
+      "rows": 24
+    },
+    "sufficient_original_answerable.csv": {
+      "sha256": "23aa326c779e82667f4dd58cef3377717543afe17243cd6b1b3a22643af4f0e3",
+      "rows": 8
+    },
+    "answer_grounding.csv": {
+      "sha256": "55884134753689f9a0405ac96d8cd353eb52041ad8d38f8844e9bae5b6ed8159",
+      "rows": 6
+    },
+    "grounding_contrasts.csv": {
+      "sha256": "7163ef7670cbf03040e209288b3825c9928532bbaf82f9d755d01fc317f3024e",
+      "rows": 8
+    },
+    "overall_original_scores.csv": {
+      "sha256": "58a195efde31e83f0252fb76c4e08e79b3edbe15f9e349c70429ef8be2bfce50",
+      "rows": 4
+    },
+    "initial_agreement_matrix.csv": {
+      "sha256": "75311167cbb205fbc6bbec5dee2cf66725dbb8a918910de0beb74b26227682ad",
+      "rows": 18
+    },
+    "paired_447_interval.json": {
+      "sha256": "468ec9f063c8c16189d3a1baf22b3dcf8af4f93974db049e8865eebee7ddd682"
+    }
+  },
+  "limits": [
+    "Aggregate arithmetic checks do not recreate raw model outputs or attest human judgments.",
+    "Confidence intervals are archived observed estimates; aggregate CSVs alone cannot recompute them.",
+    "No questions, passage text, predictions, identities, private mappings, keys or signed PDF are distributed."
+  ]
+}

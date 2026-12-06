@@ -1,0 +1,10 @@
+B,D,n,B_exact,D_exact,exact_B_minus_D,both_exact,only_B_exact,only_D_exact,neither_exact
+answer,answer,369,198,182,16,167,31,15,156
+answer,abstain,44,18,0,18,0,18,0,26
+answer,error,2,0,0,0,0,0,0,2
+abstain,answer,0,0,0,0,0,0,0,0
+abstain,abstain,25,0,0,0,0,0,0,25
+abstain,error,0,0,0,0,0,0,0,0
+error,answer,3,0,0,0,0,0,0,3
+error,abstain,3,0,0,0,0,0,0,3
+error,error,1,0,0,0,0,0,0,1

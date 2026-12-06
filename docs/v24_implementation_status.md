@@ -1,3 +1,5 @@
+> **이전 단계 기록:** 이 문서는 당시 설계·시험·진행 상태를 보존합니다. 최종 제출 기준은 [현재 연구 방법](current_protocol.md), [결과](results.md), [재현 안내](reproduction.md)를 따릅니다.
+
 # v2.4 구현·실행 가능성 확인
 
 2026-11-02에 [실행·재개](v24_execution_contract.md), [검수·결과 보고](v24_review_reporting.md), [자동 충분성 보조 평가](v24_auxiliary_context.md)의 전용 진입점이 추가됐습니다. 실제 G5a·G6·본 실험·사람 판정은 미완료입니다. 아래는 2026-10-28 개발 및 예비 결과입니다.

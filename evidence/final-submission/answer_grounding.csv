@@ -1,0 +1,7 @@
+wave,strategy,questions,answered,grounded,unsupported,uncertain,unsupported_per_question,unsupported_per_answer
+initial,single_call_abstention,60,34,15,18,1,0.3,0.5294117647058824
+initial,retrieval_score_abstention,60,9,7,2,0,0.03333333333333333,0.2222222222222222
+initial,separate_judge_then_answer,60,28,17,11,0,0.18333333333333332,0.39285714285714285
+extension,single_call_abstention,24,12,3,9,0,0.375,0.75
+extension,retrieval_score_abstention,24,3,2,1,0,0.041666666666666664,0.3333333333333333
+extension,separate_judge_then_answer,24,9,4,5,0,0.20833333333333334,0.5555555555555556

@@ -1,18 +1,30 @@
-# 주요 결정과 변경 이력
+# 문서 안내
 
-| 시점 | 변경 내용과 근거 |
-|---|---|
-| 10월 · v2.2 → v2.3 | 직접 검수 시간에 맞춰 표본과 절차를 조정했습니다. [v2.2 초기안](https://github.com/andrew427dev/korean-rag-selective-answering/blob/a48e81bf5887532fd3c5b4e04e9d14c9009d8e24/docs/research_protocol.md) · [v2.3 검수 당시 지침](annotation_guide_v23.md) · [당시 표본 준비](final_audit_v23_status.md) |
-| 10월~11월 초 · v2.4 | 학교 GPU에서 검색을 고정하고, 무료 T4에서 학습용 예비로 실행과 복원을 확인한 뒤 본 생성을 수행했습니다. [GPU 비교와 해석 한계](gpu_comparison.md) · [학교 예비와 환경](status.md) · [학교 재실험 예비 결과](fresh_pilot_v24.md) |
-| 11월 5일 | 반복 검수를 시작하기 전에 최소 간격을 48시간에서 24시간으로 바꾸고, 기억 효과의 가능성을 기록했습니다. [결정 근거와 한계](review_interval.md) |
-| 11월 8일 | 문맥·답변 검수를 확정한 뒤 서명된 생성 기록과 결합했습니다. 현재 연구의 평가는 [연구 요약](current_protocol.md), 모델 없이 따라 할 수 있는 계산은 [합성 분석 안내](colab_final_analysis.md)에 있습니다. |
+## 최종 제출 기준으로 읽을 문서
 
-원래 검수 규모와 기준이 지금과 달랐던 설계서는 당시 판본에서 확인합니다. [v2.2 상세 설계](https://github.com/andrew427dev/korean-rag-selective-answering/blob/4e9c06c6ac0dcd010ffd9b7e382be06af343ab5c/docs/research_protocol.md) · [v2.3 설계](https://github.com/andrew427dev/korean-rag-selective-answering/blob/4e9c06c6ac0dcd010ffd9b7e382be06af343ab5c/docs/superpowers/specs/2026-10-05-v2.3-scope-reduction-design.md) · [v2.3 당시 구현 계획](https://github.com/andrew427dev/korean-rag-selective-answering/blob/4e9c06c6ac0dcd010ffd9b7e382be06af343ab5c/docs/superpowers/plans/2026-10-05-v2.3-implementation-plan.md).
+1. [연구 개요와 핵심 결과](../README.md)
+2. [최종 연구 방법](current_protocol.md)
+3. [결과와 해석](results.md)
+4. [공개 집계표와 논문 표 대응](../evidence/final-submission/README.md)
+5. [재현과 검증](reproduction.md)
+6. [공개 및 이용 범위](../PUBLICATION.md)
 
-코드와 시험 변경은 날짜별 [변경 기록](https://github.com/andrew427dev/korean-rag-selective-answering/blob/main/CHANGELOG.md)에서 확인할 수 있습니다.
+## 구현과 실행 코드
 
-## 구현 과정을 추적할 때
+- [프롬프트](../prompts/), [네 전략](../src/rag_thesis/strategies.py), [채점](../src/rag_thesis/scoring.py)
+- [최종 직접 검수 집계](../src/rag_thesis/review_analysis.py), [공개 결과 검산](../scripts/verify_published_results.py)
+- [Colab 실행 코드 보존본](../experiments/colab/README.md), [1차 분석의 합성 보고서](colab_final_analysis.md)
+- [447문항 재표집](../src/rag_thesis/source_cluster_comparison.py), [답변 근거 재표집](../src/rag_thesis/post_feedback_statistics.py)
+- [시험](../tests/), [자료·모델 고정 버전](../configs/assets.json)
 
-- **학교 실행 경로** · [v2.3 실행 설계](v23_execution.md), [v2.4 실행 설계](v24_execution_contract.md), [당시 구현 상태](v24_implementation_status.md). 학교 전용 명령은 해당 시점의 단계입니다.
-- **자료 보관과 검수 정보 가리기** · [공개 입력 사전시험](sealed_basis_preflight_v24.md), [암호화 설계](v24_sealed_method.md), [SSD 검수 절차](v24_local_review.md), [학교용 검수·보고 설계](v24_review_reporting.md).
-- **평가 모델 후보** · [자동 충분성 보조평가 설계](v24_auxiliary_context.md). 기술 실행 가능성과 평가 정확도는 따로 판단했습니다.
+## 이전 단계 기록
+
+아래는 당시 결정을 보존한 기록입니다. ‘대기’, ‘미완료’, 검수 60문항·C/D 중심 분석·단일 검수자 같은 문구는 최종 상태가 아닙니다. 현재 범위는 위 최종 문서를 따릅니다.
+
+- [이전 실행 진행 기록](status.md), [v2.3 실행](v23_execution.md), [v2.3 검산](final_audit_v23_status.md)
+- [v2.4 계약](v24_execution_contract.md), [구현 상태](v24_implementation_status.md), [사람 검수 보고](v24_review_reporting.md)
+- [학교 GPU와 T4 예비 비교](gpu_comparison.md), [학습 예비](fresh_pilot_v24.md), [임계값 예비](calibration_v23_results.md)
+- [검수 간격 변경](review_interval.md), [로컬 검수](v24_local_review.md), [이전 검수 기준](annotation_guide_v23.md)
+- [암호화 저장 방법](v24_sealed_method.md), [기준 자료 사전 검증](sealed_basis_preflight_v24.md), [보조 자동 평가자](v24_auxiliary_context.md)
+
+[변경 기록](../CHANGELOG.md)에서 현재 문서가 갱신된 이유를 확인할 수 있습니다.

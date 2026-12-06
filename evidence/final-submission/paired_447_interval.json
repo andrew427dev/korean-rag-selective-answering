@@ -1,0 +1,28 @@
+{
+  "estimand": "B_minus_D",
+  "stratum": "answerable_and_source_hit",
+  "questions": 447,
+  "clusters": 444,
+  "seed": 45,
+  "draws": 10000,
+  "rng": "NumPy PCG64",
+  "numpy": "2.3.5",
+  "interval": "linear percentile 2.5/97.5; paired source-document cluster resampling; no 50:50 reweighting",
+  "metrics": {
+    "em": {
+      "point": 0.07606263982102908,
+      "lower": 0.042505592841163314,
+      "upper": 0.10986547085201794
+    },
+    "char_f1": {
+      "point": 0.08125208008014734,
+      "lower": 0.055370017858337804,
+      "upper": 0.10833883974620047
+    },
+    "answer_rate": {
+      "point": 0.09619686800894854,
+      "lower": 0.06726457399103139,
+      "upper": 0.12556053811659193
+    }
+  }
+}

@@ -1,3 +1,5 @@
+> **이전 단계 기록:** 이 문서는 당시 설계·시험·진행 상태를 보존합니다. 최종 제출 기준은 [현재 연구 방법](current_protocol.md), [결과](results.md), [재현 안내](reproduction.md)를 따릅니다.
+
 # v2.4 방법 동결과 본 생성
 
 > 학교 GPU용 실행 계약을 보존한 문서입니다. 실제 본 생성은 무료 Colab T4에서 수행했습니다. [현재 연구 방법](current_protocol.md)

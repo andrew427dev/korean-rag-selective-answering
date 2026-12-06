@@ -17,11 +17,9 @@ from rag_thesis import sealed_worker_v24 as sw
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "scripts" / "sealed_worker_v24.py"
-SCRATCH = (
-    Path("/Volumes/HUFS-Thesis/Project/tmp")
-    if sys.platform == "darwin"
-    else ROOT / "tmp"
-)
+# Synthetic receiver policy requires a literal tmp path component.
+_SCRATCH_BASE = Path(os.environ.get("TMPDIR", str(ROOT / "tmp")))
+SCRATCH = _SCRATCH_BASE if _SCRATCH_BASE.name == "tmp" else _SCRATCH_BASE / "tmp"
 OPENSSL = (
     "/opt/homebrew/bin/openssl" if sys.platform == "darwin" else "/usr/bin/openssl"
 )

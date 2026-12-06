@@ -1,0 +1,9 @@
+wave,strategy,n,answered,exact,abstained,errors
+initial,direct_answer,18,18,4,0,0
+initial,single_call_abstention,18,17,7,1,0
+initial,retrieval_score_abstention,18,6,1,12,0
+initial,separate_judge_then_answer,18,16,4,2,0
+extension,direct_answer,15,15,5,0,0
+extension,single_call_abstention,15,13,5,1,1
+extension,retrieval_score_abstention,15,6,0,9,0
+extension,separate_judge_then_answer,15,11,5,4,0
