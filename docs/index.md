@@ -7,7 +7,8 @@
 3. [결과와 해석](results.md)
 4. [공개 집계표와 논문 표 대응](../evidence/final-submission/README.md)
 5. [재현과 검증](reproduction.md)
-6. [공개 및 이용 범위](../PUBLICATION.md)
+6. [선별본 검증 기록](validation.md)
+7. [공개 및 이용 범위](../PUBLICATION.md)
 
 ## 구현과 실행 코드
 
